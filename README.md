@@ -1,6 +1,6 @@
 # AI Accounts Receivable & Collections Agent
 
-A working prototype of ARC Automations' AR collections product, built around the brief's own contrast: "average systems send reminders. Agency systems distinguish disputes from delays, preserve customer relationships, coordinate email and SMS, stop inappropriate follow-ups, and provide auditable payment status." The core proof point is the demo scenario itself — a customer reply that's actually a billing dispute gets recognized as one (not just another slow payment), and the reminder sequence stops automatically until a human resolves it.
+A working prototype of Pixel AI Solutions' AR collections product, built around the brief's own contrast: "average systems send reminders. Agency systems distinguish disputes from delays, preserve customer relationships, coordinate email and SMS, stop inappropriate follow-ups, and provide auditable payment status." The core proof point is the demo scenario itself — a customer reply that's actually a billing dispute gets recognized as one (not just another slow payment), and the reminder sequence stops automatically until a human resolves it.
 
 Fictional vendor: **Brackenridge Wholesale Supply** (B2B industrial/hardware distributor, NET-30 terms). Demo customer: **Prairie Hardware Co.**, whose invoice INV-1042 is the scripted wrong-quantity dispute.
 
@@ -43,7 +43,7 @@ Then:
 
 ## Architecture notes
 
-- **Same conventions as the other five ARC projects**: Next.js 16 + Prisma 7 with the `@prisma/adapter-better-sqlite3` driver adapter, Server Actions for mutations, provider interfaces (`ReplyClassificationProvider`, `ReminderDraftProvider`, `RiskExplainProvider`, `PaymentProvider`) so a real upgrade slots in without touching business logic. Same 8-color minimal palette across all six, for a portfolio that reads as one body of work.
+- **Same conventions as the other five Pixel projects**: Next.js 16 + Prisma 7 with the `@prisma/adapter-better-sqlite3` driver adapter, Server Actions for mutations, provider interfaces (`ReplyClassificationProvider`, `ReminderDraftProvider`, `RiskExplainProvider`, `PaymentProvider`) so a real upgrade slots in without touching business logic. Same 8-color minimal palette across all six, for a portfolio that reads as one body of work.
 - **Scheduling, risk scoring, anomaly detection, and cash forecasting are all deliberately not AI** — deterministic, inspectable, reproducible. The brief's own differentiator against "average" tools is auditable status; an AI-guessed schedule or risk number would fail that test outright.
 - **Reply simulation, not real inbound email** — same honest gap as `signal-outbound-engine`'s reply simulator: there's no real inbound-email integration in this portfolio, so exercising the classification pipeline works through a form instead of an actual mailbox.
 - **QuickBooks/Xero/NetSuite/Chargebee invoice sync isn't built at all** — all four require a registered, reviewed marketplace OAuth app, same bucket as QuickBooks/Xero in `document-ai`. Twilio SMS isn't built either — unlike Stripe, it needs its own account/credentials for a feature (SMS coordination) that isn't the core demo, so the signup friction wasn't worth it for what it would add here.
@@ -55,3 +55,10 @@ Then:
 - A customer's "historical average days-late" needs at least one real paid invoice with a recorded `paidAt` to be meaningful; a brand-new customer's forecast falls back to their invoices' plain due dates.
 - Anomaly detection is a simple ratio-against-mean check — a customer with only one or two prior invoices has a thin baseline to compare against, same honest caveat any real statistical check has at low sample sizes.
 - Promise-to-pay dates are resolved by the AI model against the actual current date at classification time — reasonable for "next Friday" style phrasing, but not something to bet a real production system's data integrity on without a second, deterministic validation pass.
+
+
+## Public Pixel sample
+
+The public entry and `/demo` run editable, browser-isolated sample workflows. No live email, payment, CRM update or paid AI request is made. Records reset on reload. Existing provider integrations remain available behind explicit private access. Set `ENABLE_LIVE_DEMO=true`, `DATABASE_URL` and a private `PIXEL_LIVE_ACCESS_TOKEN` of at least 32 characters; authenticate internal requests using the `pixel-live-access` cookie or a Bearer header. Keep provider keys server-side. Public POSTs and APIs are blocked. Do not enable integration mode for anonymous visitors.
+
+Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`. Production uses the linked Vercel project.

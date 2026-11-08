@@ -11,6 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 // date — not an AI scheduler. A friendly heads-up before the due date, then
 // progressively firmer reminders at fixed overdue milestones.
 export function computeDunningSchedule(dueDate: Date): ScheduledStep[] {
+  if(!Number.isFinite(dueDate.getTime()))throw new Error('A valid due date is required.');
   return [
     { stage: "upcoming", scheduledFor: new Date(dueDate.getTime() - 3 * DAY) },
     { stage: "overdue_1", scheduledFor: new Date(dueDate.getTime() + 1 * DAY) },

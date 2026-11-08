@@ -58,8 +58,8 @@ export function createOpenRouterReplyProvider(apiKey: string): ReplyClassificati
           headers: {
             Authorization: `Bearer ${apiKey}`,
             "Content-Type": "application/json",
-            "HTTP-Referer": "https://arcautomations.in",
-            "X-Title": "ARC Automations AR Collections Agent",
+            "HTTP-Referer": "https://pixelaisolutions.com",
+            "X-Title": "Pixel AI Solutions AR Collections Agent",
           },
           body,
         });

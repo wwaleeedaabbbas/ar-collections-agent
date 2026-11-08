@@ -165,3 +165,10 @@ An average AR tool sends reminders on a timer and stops there. This system does 
 4. Resolve the dispute and show the reminder sequence resuming.
 5. Simulate a "we'll pay by [date]" reply — show the real date extraction and the cash forecast updating to reflect it.
 6. Show the customer's risk score and its real factor breakdown.
+
+
+## Public Pixel sample
+
+The public entry and `/demo` run editable, browser-isolated sample workflows. No live email, payment, CRM update or paid AI request is made. Records reset on reload. Existing provider integrations remain available behind explicit private access. Set `ENABLE_LIVE_DEMO=true`, `DATABASE_URL` and a private `PIXEL_LIVE_ACCESS_TOKEN` of at least 32 characters; authenticate internal requests using the `pixel-live-access` cookie or a Bearer header. Keep provider keys server-side. Public POSTs and APIs are blocked. Do not enable integration mode for anonymous visitors.
+
+Run `npm ci`, `npm test`, `npm run lint`, and `npm run build`. Production uses the linked Vercel project.

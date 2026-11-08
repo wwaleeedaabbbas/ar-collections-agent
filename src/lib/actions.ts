@@ -1,5 +1,7 @@
 "use server";
 
+import { requireLiveAccess } from "@/lib/live-access";
+
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { getReplyClassificationProvider } from "@/lib/replies";
@@ -12,6 +14,7 @@ import { getPaymentProvider } from "@/lib/payments";
 // it. The subject/body reflect whatever the manager left in the form, so
 // an edit before approving is captured too.
 export async function approveAndSendReminderAction(reminderId: string, formData: FormData): Promise<void> {
+  await requireLiveAccess();
   const subject = String(formData.get("subject") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
   if (!subject || !body) throw new Error("Subject and body are required.");
@@ -33,6 +36,7 @@ export async function approveAndSendReminderAction(reminderId: string, formData:
 // simulator in signal-outbound-engine) — this is the demo/testing path for
 // exercising real classification against a real (if hand-typed) message.
 export async function processReply(invoiceId: string, rawText: string): Promise<void> {
+  await requireLiveAccess();
   const invoice = await db.invoice.findUniqueOrThrow({ where: { id: invoiceId } });
 
   const provider = getReplyClassificationProvider();
@@ -75,6 +79,7 @@ export async function processReply(invoiceId: string, rawText: string): Promise<
 }
 
 export async function simulateReplyAction(invoiceId: string, formData: FormData): Promise<void> {
+  await requireLiveAccess();
   const rawText = String(formData.get("replyText") ?? "").trim();
   if (!rawText) throw new Error("Reply text is required.");
   await processReply(invoiceId, rawText);
@@ -85,6 +90,7 @@ export async function simulateReplyAction(invoiceId: string, formData: FormData)
 // already in the past by the time a dispute gets resolved, so they'll be
 // drafted immediately on the next run, same as a genuinely overdue step).
 export async function resolveDisputeAction(disputeId: string, formData: FormData): Promise<void> {
+  await requireLiveAccess();
   const resolutionNote = String(formData.get("resolutionNote") ?? "").trim();
   if (!resolutionNote) throw new Error("A resolution note is required.");
 
@@ -110,6 +116,7 @@ export async function resolveDisputeAction(disputeId: string, formData: FormData
 // projects. Marking paid also settles any pending promise-to-pay as kept,
 // since the debt it was made against no longer exists.
 export async function markInvoicePaidAction(invoiceId: string): Promise<void> {
+  await requireLiveAccess();
   const invoice = await db.invoice.update({ where: { id: invoiceId }, data: { status: "paid", paidAt: new Date() } });
 
   await db.promiseToPay.updateMany({ where: { invoiceId, status: "pending" }, data: { status: "kept" } });
@@ -125,6 +132,7 @@ export async function markInvoicePaidAction(invoiceId: string): Promise<void> {
 // caching one — cheap and harmless at prototype scale, and guarantees the
 // link is never stale (Stripe Checkout Sessions expire after 24h).
 export async function createPaymentSessionAction(invoiceId: string): Promise<void> {
+  await requireLiveAccess();
   const invoice = await db.invoice.findUniqueOrThrow({ where: { id: invoiceId }, include: { customer: true } });
 
   const provider = getPaymentProvider();
