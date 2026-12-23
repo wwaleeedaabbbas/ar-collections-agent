@@ -11,7 +11,7 @@ export const modelName = (r: { provider?: string; model?: string }) =>
 
 export async function askAi(task: string, input: Record<string, unknown>): Promise<AiReply> {
   try {
-    const res = await fetch('/api/demo-ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ task, input }) });
+    const res = await fetch('api/demo-ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ task, input }) });
     return await res.json() as AiReply;
   } catch { return { ok: false, reason: 'unavailable' }; }
 }
@@ -37,7 +37,7 @@ export default function AiAssist({ task, input, button, ask, disabled = false, o
 
   useEffect(() => {
     let on = true;
-    fetch('/api/demo-ai').then(r => r.json()).then(j => { if (on) setLive(Object.values(j.providers ?? {}).some(Boolean)); }).catch(() => { if (on) setLive(false); });
+    fetch('api/demo-ai').then(r => r.json()).then(j => { if (on) setLive(Object.values(j.providers ?? {}).some(Boolean)); }).catch(() => { if (on) setLive(false); });
     return () => { on = false; };
   }, []);
   useEffect(() => {

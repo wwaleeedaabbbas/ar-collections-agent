@@ -6,6 +6,8 @@ function privateAccess(request:NextRequest){
 }
 export function proxy(request:NextRequest){
   const path=request.nextUrl.pathname;
+  // pixelaisolutions.com strips the asset prefix before it gets here; on the demo's own address it is stripped now.
+  if(path.startsWith('/ar-collections-agent/_next/')){const url=request.nextUrl.clone();url.pathname=path.slice('/ar-collections-agent'.length);return NextResponse.rewrite(url)}
   // The public sample's own AI route: fixed tasks only, no private data or integrations.
   if(path==='/api/demo-ai')return NextResponse.next();
   const internal=privateAccess(request)&&path!=='/demo';
