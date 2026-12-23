@@ -6,6 +6,8 @@ function privateAccess(request:NextRequest){
 }
 export function proxy(request:NextRequest){
   const path=request.nextUrl.pathname;
+  // The public sample's own AI route: fixed tasks only, no private data or integrations.
+  if(path==='/api/demo-ai')return NextResponse.next();
   const internal=privateAccess(request)&&path!=='/demo';
   const headers=new Headers(request.headers);headers.set('x-pixel-sample',internal?'0':'1');
   if(internal)return NextResponse.next({request:{headers}});
