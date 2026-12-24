@@ -3,7 +3,9 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import './globals.css';
 import './public-demo.css';
-export const metadata:Metadata={title:"AI Accounts Receivable & Collections | Pixel AI Solutions",description:"AI Accounts Receivable & Collections interactive workflow demo by Pixel AI Solutions.",icons:{icon:'/pixel-p.svg'}};
+export const metadata:Metadata={title:"AI Accounts Receivable & Collections | Pixel AI Solutions",description:"Try it live with sample data. Review overdue invoices, prioritize follow-ups and prepare collection reminders, with disputes and payment promises kept in context.",
+  // The vercel.app address serves the same page, so search engines are pointed at this one.
+  alternates:{canonical:'https://pixelaisolutions.com/ar-collections-agent/'},icons:{icon:'/pixel-p.svg'}};
 const NAV=[
   { href: "/", label: "Aging" },
   { href: "/disputes", label: "Disputes" },
