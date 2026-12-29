@@ -10,7 +10,7 @@
     "lint": "eslint",
     "seed": "tsx prisma/seed.ts",
     "reminders": "tsx scripts/run-reminders.ts",
-    "test": "tsx --test scripts/regression.test.ts tests/public-demo.test.mjs"
+    "test": "tsx --test scripts/regression.test.ts tests/public-demo.test.mjs tests/ai-busy.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

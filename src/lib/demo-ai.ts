@@ -18,6 +18,18 @@ export const providers = () => e.AI_MOCK === '1'
 type Call = { system: string; user: string };
 type Reply = { text: string; model: string };
 
+// AWS answers 429 when the account's per-minute quota is used up. It is quick to say so and quick to recover,
+// so wait briefly and ask again: once when another provider can take over, twice when none can.
+export async function retryBusy<T>(run: (timeout: number) => Promise<T>, waits: number[], budget = 28000): Promise<T> {
+  const start = Date.now();
+  for (let i = 0; ; i++) {
+    try { return await run(Math.max(1000, budget - (Date.now() - start))); } catch (err) {
+      if ((err as { status?: number })?.status !== 429 || i >= waits.length) throw err;
+      await new Promise(r => setTimeout(r, waits[i] * (0.75 + Math.random() / 2)));      // spread out, so visitors do not all retry together
+    }
+  }
+}
+
 async function bedrock({ system, user }: Call): Promise<Reply> {
   if (!bedrockReady()) throw Error('no_bedrock_key');
   const { AnthropicBedrock } = await import('@anthropic-ai/bedrock-sdk');
@@ -26,14 +38,16 @@ async function bedrock({ system, user }: Call): Promise<Reply> {
     ? { apiKey: null, awsAccessKey: e.BEDROCK_AWS_ACCESS_KEY_ID, awsSecretKey: e.BEDROCK_AWS_SECRET_ACCESS_KEY, awsSessionToken: e.BEDROCK_AWS_SESSION_TOKEN || null }
     : { apiKey: e.AWS_BEARER_TOKEN_BEDROCK };
   // The SDK's auth options are a strict union and output_config is newer than some typings, so type only what is used.
-  const Client = AnthropicBedrock as unknown as new (o: object) => { messages: { create(p: object): Promise<{ stop_reason: string | null; content: { type: string; text?: string }[] }> } };
+  const Client = AnthropicBedrock as unknown as new (o: object) => { messages: { create(p: object, o: { timeout: number }): Promise<{ stop_reason: string | null; content: { type: string; text?: string }[] }> } };
   const client = new Client({ awsRegion: e.BEDROCK_REGION || 'us-east-1', ...auth, timeout: 28000, maxRetries: 0 });
   const model = e.BEDROCK_MODEL_ID || 'global.anthropic.claude-opus-5-6';
+  const thinks = /claude-(opus|sonnet|haiku|fable)-5/.test(model);
   const params = {
-    model, max_tokens: 6000, system, messages: [{ role: 'user' as const, content: user }],
-    ...(/claude-(opus|sonnet|haiku|fable)-5/.test(model) ? { output_config: { effort: e.BEDROCK_EFFORT || 'low' } } : {}),
+    model, max_tokens: thinks ? 6000 : 2000,     // AWS counts all of this against the quota up front; thinking needs the extra room
+    system, messages: [{ role: 'user' as const, content: user }],
+    ...(thinks ? { output_config: { effort: e.BEDROCK_EFFORT || 'low' } } : {}),
   };
-  const m = await client.messages.create(params);
+  const m = await retryBusy(timeout => client.messages.create(params, { timeout }), e.OPENROUTER_API_KEY || e.GEMINI_API_KEY ? [1200] : [1200, 3000]);
   if (m.stop_reason === 'refusal' || m.stop_reason === 'max_tokens') throw Error(`bedrock_${m.stop_reason}`);
   return { text: m.content.filter(b => b.type === 'text').map(b => b.text).join(''), model };
 }
@@ -204,7 +218,9 @@ export async function runTask(name: string, raw: Input) {
   for (const [provider, fn] of [['Claude', bedrock], ['OpenRouter', openrouter], ['Gemini', gemini]] as const) {
     try {
       const out = await fn(call);
-      return { ok: true as const, provider, model: out.model, ...task.check(parseJSON(out.text), input) };
+      const checked = task.check(parseJSON(out.text), input);
+      if (why.length) console.warn('ai fell back to', provider, why.join(' '));
+      return { ok: true as const, provider, model: out.model, ...checked };
     } catch (e) { why.push(failureCode(provider.toLowerCase(), e)); }
   }
   console.warn('ai providers failed', why.join(' '));
